@@ -4,9 +4,9 @@
 setup.sh is only a bootstrap that installs Python 3 and runs this file. Every
 step below is idempotent, so the script can be re-run after installing new
 software. The installer preseed (deb/media/preseed.cfg) already installs XFCE,
-XRDP, SSH, fail2ban, VLC, Python and Arduino support; this script adds Chrome,
-VSCodium, Jellyfin, uv and Tailscale and finishes the desktop, security and
-shell configuration.
+XRDP, SSH, fail2ban, unattended-upgrades, VLC, Python and Arduino support; this
+script adds Chrome, VSCodium, Jellyfin, uv and Tailscale and finishes the
+desktop, security and shell configuration.
 """
 
 from __future__ import annotations
@@ -289,7 +289,7 @@ PACKAGE_GROUPS = (
     ),
     (
         "remote access and security",
-        ("openssh-server", "fail2ban"),
+        ("openssh-server", "fail2ban", "unattended-upgrades"),
     ),
     (
         "media apps",
@@ -474,6 +474,50 @@ def configure_fail2ban() -> None:
         warn("fail2ban is running, but the sshd jail did not start; check 'fail2ban-client status'.")
 
 
+AUTO_UPGRADES_CONF = """APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+"""
+
+UNATTENDED_UPGRADES_CONF = """#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian";
+    "origin=Debian,codename=${distro_codename}-updates,label=Debian";
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+
+Unattended-Upgrade::AutoFixInterruptedDpkg "true";
+Unattended-Upgrade::MinimalSteps "true";
+Unattended-Upgrade::InstallOnShutdown "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::SyslogEnable "true";
+"""
+
+
+def configure_unattended_upgrades() -> None:
+    log("Configuring unattended-upgrades...")
+    run(
+        ["debconf-set-selections"],
+        sudo=True,
+        input_data="unattended-upgrades unattended-upgrades/enable_auto_updates boolean true\n",
+    )
+    write_root_file_if_changed(Path("/etc/apt/apt.conf.d/20auto-upgrades"), AUTO_UPGRADES_CONF)
+    write_root_file_if_changed(
+        Path("/etc/apt/apt.conf.d/52unattended-upgrades-local"),
+        UNATTENDED_UPGRADES_CONF,
+    )
+    run(
+        [
+            "systemctl", "enable", "--now",
+            "apt-daily.timer", "apt-daily-upgrade.timer", "unattended-upgrades.service",
+        ],
+        sudo=True,
+    )
+
+
 # ---------------------------------------------------------------------------
 # GUI toggles, shell helpers
 # ---------------------------------------------------------------------------
@@ -555,6 +599,7 @@ cat << 'CHEAT'
 [Security]
   fail2ban-client status sshd          - Show the SSH jail and banned IPs
   fail2ban-client set sshd unbanip IP  - Unban an address
+  unattended-upgrade                   - Automatic Debian updates (--dry-run -d to test)
 ================================================================================
 CHEAT
 """
@@ -601,6 +646,7 @@ def main() -> int:
         ("Jellyfin", install_jellyfin),
         ("XRDP desktop", configure_xrdp),
         ("fail2ban SSH protection", configure_fail2ban),
+        ("unattended-upgrades", configure_unattended_upgrades),
         ("GUI toggles", install_gui_toggles),
         ("cheat sheet", install_cheatsheet),
         ("user groups", add_user_to_groups),

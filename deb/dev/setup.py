@@ -448,8 +448,8 @@ PACKAGE_GROUPS = (
     (
         "remote access and networking",
         (
-            "openssh-server", "fail2ban", "netcat-traditional", "traceroute",
-            "bind9-dnsutils", "inetutils-telnet",
+            "openssh-server", "fail2ban", "unattended-upgrades", "netcat-traditional",
+            "traceroute", "bind9-dnsutils", "inetutils-telnet",
         ),
     ),
     (
@@ -976,6 +976,30 @@ def install_docker() -> None:
         log("Docker is already installed.")
 
 
+def install_lazydocker() -> None:
+    if command_exists("lazydocker"):
+        log("lazydocker is already installed.")
+        return
+    if ARCH not in {"amd64", "arm64"}:
+        warn(f"lazydocker does not publish a Linux binary for {ARCH}; skipping.")
+        return
+    log("Installing lazydocker...")
+    release = latest_github_release("jesseduffield/lazydocker")
+    suffix = "_Linux_x86_64.tar.gz" if ARCH == "amd64" else "_Linux_arm64.tar.gz"
+    url = release_asset(release, suffix, "jesseduffield/lazydocker")
+    workdir = Path(tempfile.mkdtemp())
+    try:
+        archive = workdir / "lazydocker.tar.gz"
+        download_to(url, archive)
+        run(["tar", "-xzf", str(archive), "-C", str(workdir)])
+        binary = workdir / "lazydocker"
+        if not binary.is_file():
+            raise SetupError("lazydocker binary was not found in the release archive")
+        run(["install", "-m", "0755", str(binary), "/usr/local/bin/lazydocker"], sudo=True)
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
 def install_tailscale() -> None:
     if command_exists("tailscale"):
         log("Tailscale is already installed.")
@@ -1175,6 +1199,50 @@ def configure_fail2ban() -> None:
         warn("fail2ban is running, but the sshd jail did not start; check 'fail2ban-client status'.")
 
 
+AUTO_UPGRADES_CONF = """APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";
+"""
+
+UNATTENDED_UPGRADES_CONF = """#clear Unattended-Upgrade::Origins-Pattern;
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian";
+    "origin=Debian,codename=${distro_codename}-updates,label=Debian";
+    "origin=Debian,codename=${distro_codename},label=Debian-Security";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+};
+
+Unattended-Upgrade::AutoFixInterruptedDpkg "true";
+Unattended-Upgrade::MinimalSteps "true";
+Unattended-Upgrade::InstallOnShutdown "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::SyslogEnable "true";
+"""
+
+
+def configure_unattended_upgrades() -> None:
+    log("Configuring unattended-upgrades...")
+    run(
+        ["debconf-set-selections"],
+        sudo=True,
+        input_data="unattended-upgrades unattended-upgrades/enable_auto_updates boolean true\n",
+    )
+    write_root_file_if_changed(Path("/etc/apt/apt.conf.d/20auto-upgrades"), AUTO_UPGRADES_CONF)
+    write_root_file_if_changed(
+        Path("/etc/apt/apt.conf.d/52unattended-upgrades-local"),
+        UNATTENDED_UPGRADES_CONF,
+    )
+    run(
+        [
+            "systemctl", "enable", "--now",
+            "apt-daily.timer", "apt-daily-upgrade.timer", "unattended-upgrades.service",
+        ],
+        sudo=True,
+    )
+
+
 def patch_startwm() -> bool:
     startwm = Path("/etc/xrdp/startwm.sh")
     if not startwm.exists():
@@ -1331,6 +1399,7 @@ cat << 'CHEAT'
 
 [Containerization & Cloud]
   docker / compose    - Container management platform and multi-container orchestrator
+  lazydocker          - Terminal UI for managing Docker containers, images & logs
   tailscale           - Zero-config mesh VPN based on WireGuard
   gcloud              - Google Cloud Platform command-line interface
   cf                  - Cloudflare API command-line tool
@@ -1357,6 +1426,7 @@ cat << 'CHEAT'
   tpm2-tools          - Hardware TPM 2.0 configuration utilities
   mitmproxy           - Isolated HTTP(S) proxy for authorized traffic debugging
   fail2ban-client     - Inspect jails and ban/unban IPs (status sshd)
+  unattended-upgrade  - Automatic Debian updates (--dry-run -d to test)
   ufw                 - Uncomplicated Firewall command-line manager
   openssl             - TLS certificates, keys, digests and encryption
 
@@ -1364,6 +1434,7 @@ cat << 'CHEAT'
   curl / wget         - Command-line HTTP and data transfer utilities
   btop                - Modern, interactive terminal resource & process monitor
   tmux                - Terminal multiplexer for persistent sessions
+  byobu               - Tmux/screen profile with a status bar and F-key shortcuts
   fzf                 - Interactive fuzzy finder (Ctrl+R / Ctrl+T)
   ripgrep (rg)        - Ultra-fast recursive line-matching search tool
   bat (batcat)        - Cat clone with syntax highlighting and Git integration
@@ -1614,6 +1685,7 @@ def main() -> int:
         ("Docker", install_docker),
         ("Google Cloud CLI", install_gcloud),
         ("Cloudflare", install_cloudflare),
+        ("unattended-upgrades", configure_unattended_upgrades),
         ("shell configuration", configure_shell),
         ("cheat sheet", install_cheatsheet),
         ("user groups", add_user_to_groups),
@@ -1624,6 +1696,7 @@ def main() -> int:
         ("mitmproxy", install_mitmproxy),
         ("Google Antigravity", install_antigravity),
         ("Astral uv", install_uv),
+        ("lazydocker", install_lazydocker),
         ("Tailscale", install_tailscale),
         ("Fresh", install_fresh),
         ("no-more-secrets", install_no_more_secrets),

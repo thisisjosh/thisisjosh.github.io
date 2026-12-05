@@ -210,6 +210,38 @@ def verify(provisioner) -> list[Check]:
         user="root",
     )
 
+    # unattended-upgrades
+    add("apt-daily.timer is active", "systemctl is-active --quiet apt-daily.timer", user="root")
+    add("apt-daily.timer starts on boot", "systemctl is-enabled --quiet apt-daily.timer", user="root")
+    add("apt-daily-upgrade.timer is active", "systemctl is-active --quiet apt-daily-upgrade.timer", user="root")
+    add("apt-daily-upgrade.timer starts on boot", "systemctl is-enabled --quiet apt-daily-upgrade.timer", user="root")
+    add("unattended-upgrades service starts on boot", "systemctl is-enabled --quiet unattended-upgrades", user="root")
+    add(
+        "20auto-upgrades enables daily unattended upgrades",
+        "grep -Eq '^APT::Periodic::Update-Package-Lists \"1\";$' /etc/apt/apt.conf.d/20auto-upgrades && "
+        "grep -Eq '^APT::Periodic::Unattended-Upgrade \"1\";$' /etc/apt/apt.conf.d/20auto-upgrades && "
+        "grep -Eq '^APT::Periodic::AutocleanInterval \"7\";$' /etc/apt/apt.conf.d/20auto-upgrades",
+        user="root",
+    )
+    add(
+        "52unattended-upgrades-local configures Debian origins and safe defaults",
+        "grep -q 'codename=\\${distro_codename}-updates,label=Debian' /etc/apt/apt.conf.d/52unattended-upgrades-local && "
+        "grep -Eq '^Unattended-Upgrade::Remove-Unused-Kernel-Packages \"true\";$' /etc/apt/apt.conf.d/52unattended-upgrades-local && "
+        "grep -Eq '^Unattended-Upgrade::Automatic-Reboot \"false\";$' /etc/apt/apt.conf.d/52unattended-upgrades-local",
+        user="root",
+    )
+    add(
+        "unattended-upgrades config files are root-owned",
+        "test \"$(stat -c '%U %a' /etc/apt/apt.conf.d/20auto-upgrades)\" = 'root 644' && "
+        "test \"$(stat -c '%U %a' /etc/apt/apt.conf.d/52unattended-upgrades-local)\" = 'root 644'",
+        user="root",
+    )
+    add(
+        "unattended-upgrades dry-run succeeds",
+        "unattended-upgrade --dry-run --debug >/dev/null",
+        user="root",
+    )
+
     # Desktop scaling
     add("HiDPI X session script installed", "[ -x \"$HOME/.xsession\" ] && grep -q 'GDK_SCALE=2' \"$HOME/.xsession\"")
     xfconf = f"{HOME_DIR}/.config/xfce4/xfconf/xfce-perchannel-xml"
@@ -243,6 +275,7 @@ def verify(provisioner) -> list[Check]:
     add("Google Chrome installed", "google-chrome --version | grep -qi 'Google Chrome'")
     add("VSCodium installed", "command -v codium >/dev/null")
     add("Docker CLI and Compose installed", "docker --version >/dev/null && docker compose version >/dev/null")
+    add("lazydocker installed", "[ -x /usr/local/bin/lazydocker ] && lazydocker --version >/dev/null")
     add("Google Cloud CLI installed", "command -v gcloud >/dev/null")
     add("Cloudflared installed", "command -v cloudflared >/dev/null")
     add("Node.js and npm installed", "node --version >/dev/null && npm --version >/dev/null")
