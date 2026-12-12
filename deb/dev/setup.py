@@ -446,6 +446,10 @@ PACKAGE_GROUPS = (
         ),
     ),
     (
+        "Bluetooth device management",
+        ("bluetooth", "bluez", "blueman", "pulseaudio-module-bluetooth", "rfkill"),
+    ),
+    (
         "remote access and networking",
         (
             "openssh-server", "fail2ban", "unattended-upgrades", "netcat-traditional",
@@ -1243,6 +1247,13 @@ def configure_unattended_upgrades() -> None:
     )
 
 
+def configure_bluetooth() -> None:
+    log("Enabling Bluetooth services...")
+    for unit in ("bluetooth.service", "blueman-mechanism.service"):
+        if run(["systemctl", "enable", "--now", unit], sudo=True, check=False).returncode:
+            warn(f"Could not start {unit}; it will start automatically when Bluetooth hardware is present.")
+
+
 def patch_startwm() -> bool:
     startwm = Path("/etc/xrdp/startwm.sh")
     if not startwm.exists():
@@ -1467,6 +1478,9 @@ cat << 'CHEAT'
   sneakers            - Full-screen "Sneakers" decryption effect
 
 [Remote Access & System]
+  blueman-manager     - Graphical Bluetooth device manager (also in the panel tray)
+  bluetoothctl        - Command-line Bluetooth device manager (BlueZ)
+  rfkill              - Inspect and unblock wireless/Bluetooth radios
   dropbox             - Dropbox CLI (for example: dropbox status)
   h                   - Show this cheat sheet
   xfce4-indicator-plugin - Application indicators for the XFCE panel
@@ -1677,6 +1691,7 @@ def main() -> int:
         ("Craft apps", install_craft_apps),
         ("Craft app scaling", configure_craft_scaling),
         ("XRDP desktop", configure_xrdp),
+        ("Bluetooth services", configure_bluetooth),
         ("fail2ban SSH protection", configure_fail2ban),
         ("GUI toggles", install_gui_toggles),
         ("polkit rule", install_polkit_rule),

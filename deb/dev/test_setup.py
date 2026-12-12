@@ -242,6 +242,16 @@ def verify(provisioner) -> list[Check]:
         user="root",
     )
 
+    # Bluetooth
+    add("bluetooth service starts on boot", "systemctl is-enabled --quiet bluetooth", user="root")
+    add("blueman-mechanism service starts on boot", "systemctl is-enabled --quiet blueman-mechanism", user="root")
+    add(
+        "Bluetooth CLI and GUI tools installed",
+        "command -v bluetoothctl >/dev/null && command -v blueman-manager >/dev/null && command -v rfkill >/dev/null",
+    )
+    add("blueman autostart entry installed", "[ -f /etc/xdg/autostart/blueman.desktop ]")
+    add("cheat sheet lists bluetoothctl", "/usr/local/bin/h | grep -q bluetoothctl", user="root")
+
     # Desktop scaling
     add("HiDPI X session script installed", "[ -x \"$HOME/.xsession\" ] && grep -q 'GDK_SCALE=2' \"$HOME/.xsession\"")
     xfconf = f"{HOME_DIR}/.config/xfce4/xfconf/xfce-perchannel-xml"
