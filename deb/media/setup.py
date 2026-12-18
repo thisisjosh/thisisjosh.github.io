@@ -5,8 +5,8 @@ setup.sh is only a bootstrap that installs Python 3 and runs this file. Every
 step below is idempotent, so the script can be re-run after installing new
 software. The installer preseed (deb/media/preseed.cfg) already installs XFCE,
 XRDP, SSH, fail2ban, unattended-upgrades, VLC, Python and Arduino support; this
-script adds Chrome, VSCodium, Jellyfin, uv and Tailscale and finishes the
-desktop, security and shell configuration.
+script adds Chrome, VSCodium, Jellyfin, Cloudflared, uv, Tailscale and Fresh
+and finishes the desktop, security and shell configuration.
 """
 
 from __future__ import annotations
@@ -240,6 +240,16 @@ REPOSITORIES = (
         ),
         architectures=("amd64", "arm64"),
     ),
+    AptRepository(
+        name="Cloudflare",
+        key_url="https://pkg.cloudflare.com/cloudflare-main.gpg",
+        keyring=KEYRINGS_DIR / "cloudflare-main.gpg",
+        source_path=Path("/etc/apt/sources.list.d/cloudflared.list"),
+        source_text=(
+            "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] "
+            "https://pkg.cloudflare.com/cloudflared any main"
+        ),
+    ),
 )
 
 JELLYFIN_ARCHITECTURES = ("amd64", "arm64")
@@ -382,6 +392,24 @@ def install_jellyfin() -> None:
         log("Installing Jellyfin...")
         APT.install(["jellyfin"])
     run(["systemctl", "enable", "--now", "jellyfin"], sudo=True)
+
+
+def install_cloudflare() -> None:
+    if command_exists("cloudflared"):
+        log("Cloudflared is already installed.")
+        return
+    log("Installing Cloudflared...")
+    APT.install(["cloudflared"])
+
+
+def install_fresh() -> None:
+    if command_exists("fresh"):
+        log("Fresh is already installed.")
+        return
+    log("Installing Fresh...")
+    run_remote_script(
+        "https://raw.githubusercontent.com/sinelaw/fresh/refs/heads/master/scripts/install.sh"
+    )
 
 
 def install_uv() -> None:
@@ -567,6 +595,7 @@ cat << 'CHEAT'
 
 [Editors]
   codium              - Open-source, telemetry-free VS Code editor
+  fresh               - Terminal text editor with mouse support
 
 [Media]
   vlc                 - Media player (cvlc for the console)
@@ -594,6 +623,7 @@ cat << 'CHEAT'
   tailscale           - Zero-config mesh VPN (status, up, ip)
   tailscale up        - Join the tailnet (prints a login URL)
   tailscale status    - Show peers and connection state
+  cloudflared         - Cloudflare Tunnel daemon for exposing local ports securely
   ip addr / ss -ltn   - Inspect interfaces and listening ports
 
 [Security]
@@ -644,6 +674,7 @@ def main() -> int:
         ("Google Chrome", install_chrome),
         ("VSCodium", install_vscodium),
         ("Jellyfin", install_jellyfin),
+        ("Cloudflare", install_cloudflare),
         ("XRDP desktop", configure_xrdp),
         ("fail2ban SSH protection", configure_fail2ban),
         ("unattended-upgrades", configure_unattended_upgrades),
@@ -654,6 +685,7 @@ def main() -> int:
     optional_steps = (
         ("Astral uv", install_uv),
         ("Tailscale", install_tailscale),
+        ("Fresh", install_fresh),
     )
 
     try:
