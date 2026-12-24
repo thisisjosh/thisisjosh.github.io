@@ -434,7 +434,7 @@ PACKAGE_GROUPS = (
         (
             "curl", "wget", "ca-certificates", "lsb-release", "git", "gh", "code",
             "ntfs-3g", "chromium", "flatpak", "pipx", "openssl", "ufw", "jq", "fzf",
-            "ripgrep", "btop", "tmux", "bat", "ncdu", "lsof", "cron", "usbutils",
+            "ripgrep", "btop", "fastfetch", "tmux", "bat", "ncdu", "lsof", "cron", "usbutils",
             "pciutils", "dmidecode",
         ),
     ),
@@ -944,7 +944,7 @@ def install_node() -> None:
     log(f"Node.js {Path(node_path).name} is configured ({node_path}).")
 
 
-NPM_GLOBALS = (("cf", "cf"), ("freebuff", "freebuff"), ("clixad", "clixad"))
+NPM_GLOBALS = (("cf", "cf"), ("freebuff", "freebuff"), ("clixad", "clixad"), ("copilot", "@github/copilot"))
 
 
 def npm_install_globals() -> None:
@@ -1382,6 +1382,7 @@ cat << 'CHEAT'
   antigravity-ide     - Google Antigravity standalone IDE
   agy                 - Google Antigravity command-line agent
   freebuff / clixad   - AI coding CLIs
+  copilot             - GitHub Copilot command-line agent
   fresh               - Terminal text editor with mouse support
   uv                  - Ultra-fast Python package installer & resolver
   pipx                - Install Python applications in isolated environments

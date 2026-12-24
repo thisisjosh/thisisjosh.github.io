@@ -291,7 +291,7 @@ def verify(provisioner) -> list[Check]:
     add("Node.js and npm installed", "node --version >/dev/null && npm --version >/dev/null")
     add(
         "global npm packages installed",
-        '. "$HOME/.nvm/nvm.sh" >/dev/null 2>&1 && command -v cf && command -v freebuff && command -v clixad',
+        '. "$HOME/.nvm/nvm.sh" >/dev/null 2>&1 && command -v cf && command -v freebuff && command -v clixad && command -v copilot',
     )
     add("uv installed", "[ -x \"$HOME/.local/bin/uv\" ] && \"$HOME/.local/bin/uv\" --version >/dev/null")
     add("mitmproxy installed", "[ -x \"$HOME/.local/bin/mitmproxy\" ] && \"$HOME/.local/bin/mitmproxy\" --version >/dev/null")
