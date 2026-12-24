@@ -435,7 +435,7 @@ PACKAGE_GROUPS = (
             "curl", "wget", "ca-certificates", "lsb-release", "git", "gh", "code",
             "ntfs-3g", "chromium", "flatpak", "pipx", "openssl", "ufw", "jq", "fzf",
             "ripgrep", "btop", "fastfetch", "tmux", "bat", "ncdu", "lsof", "cron", "usbutils",
-            "pciutils", "dmidecode",
+            "pciutils", "dmidecode", "v4l-utils", "cheese",
         ),
     ),
     (

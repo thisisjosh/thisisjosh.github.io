@@ -291,7 +291,7 @@ def ensure_repository(repository: AptRepository) -> bool:
 PACKAGE_GROUPS = (
     (
         "core utilities",
-        ("curl", "wget", "ca-certificates", "gnupg", "lsb-release", "usbutils", "fastfetch"),
+        ("curl", "wget", "ca-certificates", "gnupg", "lsb-release", "usbutils", "v4l-utils", "cheese", "fastfetch"),
     ),
     (
         "XFCE desktop and XRDP",
