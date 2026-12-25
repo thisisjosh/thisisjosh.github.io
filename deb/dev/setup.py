@@ -486,7 +486,7 @@ PACKAGE_GROUPS = (
             "debootstrap", "schroot",
         ),
     ),
-    ("disk and file tools", ("qdirstat", "rclone")),
+    ("disk and file tools", ("qdirstat", "rclone", "filezilla")),
     ("terminal toys", ("hollywood", "cmatrix")),
 )
 
@@ -1422,6 +1422,7 @@ cat << 'CHEAT'
   qemu-system-x86     - Machine emulator and virtualizer
   virsh / libvirt     - Manage KVM/QEMU domains and virtual networks
   remmina             - Remote desktop client (RDP, VNC, SSH, SFTP)
+  filezilla           - Graphical FTP, FTPS and SFTP client
   ssh / scp           - OpenSSH remote shell and secure file copy
   xrdp                - RDP server for the XFCE desktop
 
@@ -1445,6 +1446,7 @@ cat << 'CHEAT'
 [Terminal Utilities & Productivity]
   curl / wget         - Command-line HTTP and data transfer utilities
   btop                - Modern, interactive terminal resource & process monitor
+  fastfetch           - Fast terminal system information tool
   tmux                - Terminal multiplexer for persistent sessions
   byobu               - Tmux/screen profile with a status bar and F-key shortcuts
   fzf                 - Interactive fuzzy finder (Ctrl+R / Ctrl+T)
@@ -1471,6 +1473,12 @@ cat << 'CHEAT'
   ffmpeg              - Command-line audio/video converter and video processor
   vlc                 - Cross-platform media player
   handbrake           - Video converter (GUI and HandBrakeCLI)
+  cheese              - Webcam photo and video booth application
+  v4l2-ctl            - Video4Linux webcam and capture device utilities (v4l-utils)
+
+[Web Browsers]
+  google-chrome       - Google Chrome web browser
+  chromium            - Open-source Chromium web browser
 
 [Terminal Fun]
   hollywood           - Fill the console with Hollywood technobabble
