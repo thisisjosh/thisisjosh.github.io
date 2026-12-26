@@ -486,7 +486,7 @@ PACKAGE_GROUPS = (
             "debootstrap", "schroot",
         ),
     ),
-    ("disk and file tools", ("qdirstat", "rclone", "filezilla")),
+    ("disk and file tools", ("qdirstat", "rclone", "filezilla", "rsync")),
     ("terminal toys", ("hollywood", "cmatrix")),
 )
 
@@ -1436,6 +1436,7 @@ cat << 'CHEAT'
   keepassxc           - Offline encrypted password manager (.kdbx)
   keepassxc-cli       - Command-line access to KeePassXC databases
   rclone              - Sync & encrypt files to cloud storage providers
+  rsync               - Fast file sync and copy tool
   tpm2-tools          - Hardware TPM 2.0 configuration utilities
   mitmproxy           - Isolated HTTP(S) proxy for authorized traffic debugging
   fail2ban-client     - Inspect jails and ban/unban IPs (status sshd)

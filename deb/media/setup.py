@@ -306,6 +306,16 @@ PACKAGE_GROUPS = (
         ("vlc",),
     ),
     (
+        "AdMuter runtime dependencies",
+        (
+            "rsync",
+            "libopencv-core410",
+            "libopencv-imgproc410",
+            "libopencv-imgcodecs410",
+            "libopencv-videoio410",
+        ),
+    ),
+    (
         "Python",
         ("python3", "python3-pip", "python3-venv"),
     ),
